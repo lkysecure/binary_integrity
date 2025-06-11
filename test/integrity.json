@@ -1,0 +1,14 @@
+[
+    {
+        "function" : "main",
+        "integrity" : "binary_integrity_1"
+    },
+    {
+        "function" : "getnum",
+        "integrity" : "binary_integrity_2"
+    },
+    {
+        "function" : "AddStudent",
+        "integrity" : "binary_integrity_3"
+    }
+]
