@@ -4,6 +4,7 @@
 #include <boost/regex.hpp>
 
 #include <spdlog/spdlog.h>
+#include <spdlog/fmt/ranges.h>
 
 #include "support/include/CSU_CodeBuilder/CodeBuilder.h"
 #include "support/include/CSU_CodeBuilder/CmdLLVM.h"
@@ -288,8 +289,10 @@ namespace coontec {
         } else if(mode == mdAll){
             getTargets(selectMode.getProbability().getTargets());
         } else{
-            throw invalid_argument("[BinaryIntegrity] invalid Select Mode");
+            throw invalid_argument("invalid Select Mode");
         }
+
+        spdlog::debug("\ttarget functions: [{}]", fmt::join(functions, ", "));
 
         return functions;
     }
@@ -302,6 +305,7 @@ namespace coontec {
 #ifdef ARCH_X86
     bool CodeBuilder::doCodeIntegrity()
     {
+        spdlog::info("Extract target functions from security json ({})...", this->securityJson);
         vector<string> targetSymbols = getTargetFunctions(securityJson);
 
         auto symbolObjDump = doObjDump(targetSymbols, output);
