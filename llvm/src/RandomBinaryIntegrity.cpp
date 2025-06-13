@@ -29,13 +29,13 @@ namespace coontec {
         assert(!this->integrityConfigs.empty() && "integrity Config Json Parsing Error");
     }
 
-    bool IntegrityCheckCodeInsertion::removeIntegrityCodeFromModule(Module& M, vector<string> integrityLists){
+    bool IntegrityCheckCodeInsertion::removeIntegrityCodeFromModule(Module& M, vector<string> integrityLists) {
             Function* func;
 
-            for(const auto& list : integrityLists){
+            for(const auto& list : integrityLists) {
                 func = M.getFunction(list);
 
-                if(!func){
+                if(!func) {
                         errs() << list << " function not founded...";
                         return false;
                 }
@@ -47,7 +47,7 @@ namespace coontec {
             return true;
     }
 
-    bool IntegrityCheckCodeInsertion::InlineIntegrityCode(Module &M, vector<string> integrityLists){
+    bool IntegrityCheckCodeInsertion::InlineIntegrityCode(Module &M, vector<string> integrityLists) {
         bool changed = false;
 
         for(const auto& list : integrityLists) {
@@ -85,7 +85,7 @@ namespace coontec {
                 for(auto CI : callsToInline) {
                     auto result = InlineFunction(*CI, IFI);
 
-                    if(result.isSuccess()){
+                    if(result.isSuccess()) {
                         errs() << "inlining success\n";
                         changed = true;
                     } else {
@@ -104,7 +104,7 @@ namespace coontec {
                     }
                 }
 
-                if(!allocas.empty()){
+                if(!allocas.empty()) {
                     DominatorTree DT(F);
                     PromoteMemToReg(allocas, DT);
                 }
@@ -139,7 +139,7 @@ namespace coontec {
                     IRB.SetInsertPoint(BB.getFirstNonPHI());
                     auto callInst = IRB.CreateCall(func);
 
-                    if(!callInst){
+                    if(!callInst) {
                         errs() << "call instruction creation failed\n";
                         return false;
                     }
@@ -154,14 +154,14 @@ namespace coontec {
         }
 
         // 3. inline integrity function
-        if(!InlineIntegrityCode(M, integrityLists)){
+        if(!InlineIntegrityCode(M, integrityLists)) {
             errs() << "Inline binary_integrity function failed\n";
             return false;
         }
         
 
         // 4. remove integrity function
-        if(!removeIntegrityCodeFromModule(M, integrityLists)){
+        if(!removeIntegrityCodeFromModule(M, integrityLists)) {
             errs() << "Remove binary_integrity Function from Module failed\n";
             return false;
         }

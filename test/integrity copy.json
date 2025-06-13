@@ -1,0 +1,16 @@
+[
+    {
+        "target" : "main",
+        "caller" : "test1",
+        "integrity_function" : "binary_integrity_1"
+    },
+    {
+        "target" : "getnum",
+        "caller" : "test2",
+        "integrity_function" : "binary_integrity_2"
+    },
+    {
+        "function" : "AddStudent",
+        "integrity" : "binary_integrity_3"
+    }
+]

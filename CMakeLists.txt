@@ -85,30 +85,38 @@ endif()
 
 add_subdirectory(CAT_AR_Configuration)
 
-find_library(LIB_BOOST
-             NAMES libboost_json.so
-             HINTS /usr/local/lib
+find_library(
+  LIB_BOOST
+  NAMES libboost_json.so
+  HINTS /usr/local/lib
+  REQUIRED
 )
 
-add_library(RandomBinaryIntegrityPass 
-            SHARED
-            llvm/src/RandomBinaryIntegrityPass.cpp 
-            llvm/src/RandomBinaryIntegrity.cpp
-            llvm/src/JsonParser.cpp
+add_library(
+  RandomBinaryIntegrityPass 
+  SHARED
+  llvm/src/RandomBinaryIntegrityPass.cpp 
+  llvm/src/RandomBinaryIntegrity.cpp
+  llvm/src/JsonParser.cpp
 )
 
 target_link_libraries(RandomBinaryIntegrityPass "$<$<PLATFORM_ID:Darwin>:-undefined dynamic_lookup>" ${LIB_BOOST})
 target_include_directories(RandomBinaryIntegrityPass PRIVATE llvm)
 
+find_package(ZLIB REQUIRED)
+
+llvm_map_components_to_libnames(LLVM_LIBS Core IRReader Support CodeGen Passes)
+
 add_executable(CodeBuilder 
                support/src/CSU_CodeBuilder/CmdLLVM.cpp
                support/src/CSU_CodeBuilder/CodeBuilder.cpp
                support/src/CSU_CodeBuilder/Controller.cpp
+               support/src/CSU_CodeBuilder/FunctionExtractor.cpp
 
                support/src/CSU_HashGenerator/HashGenerator.cpp
                
                support/src/CSU_IntegrityCodeGenerator/IntegrityCodeGenerator.cpp
 )
-target_link_libraries(CodeBuilder ${LIB_BOOST} CAT-AR_Configuration)
+target_link_libraries(CodeBuilder ${LIB_BOOST} ${LLVM_LIBS} ZLIB::ZLIB CAT-AR_Configuration)
 target_include_directories(CodeBuilder PRIVATE .)
 target_compile_definitions(CodeBuilder PRIVATE ARCH_X86)

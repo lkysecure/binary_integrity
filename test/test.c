@@ -27,7 +27,7 @@ void Init();
 void Run();
 void Exit();
 int main()
-{  
+{
     Init();
 	Run();
 	Exit();

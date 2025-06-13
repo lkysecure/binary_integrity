@@ -7,66 +7,56 @@
 
 namespace coontec{
 
-#define DEFINE_HASH_TABLE(N, S, E, H) \
-"const unsigned int hash_table_"#N"[] __attribute__((section(\".rodata\"))) = {"#S","#E","#H"};\n"
+string hash_table_template = \
+"const unsigned int hash_table_{}[] __attribute__((section(\".rodata\"))) = {{{},{},{}}};\n";
 
-#define DEFINE_BINARY_INTEGRITY_CHECK(N) \
-"void binary_integrity_"#N"() {\n\
-    const unsigned int* s   = &hash_table["#N"+0];\n\
+string integrity_function_template = \
+"void binary_integrity_{}() {{\n\
+    const unsigned int* s   = &hash_table_{}[0];\n\
     unsigned long start     = *s;\n\
-    const unsigned int* end = &hash_table["#N"+1];\n\
-    const unsigned int* hash= &hash_table["#N"+2];\n\
+    const unsigned int* end = &hash_table_{}[1];\n\
+    const unsigned int* hash= &hash_table_{}[2];\n\
     \n\
     unsigned int h = 5381;\n\
-    while (start < *end) {\n\
+    while (start < *end) {{\n\
         h += (h << 5);\n\
         h ^= *(unsigned char*)start++;\n\
-    }\n\
+    }}\n\
     \n\
-    if (h != *hash) {\n\
+    if (h != *hash) {{\n\
         __builtin_trap();\n\
-    }\n\
-}\n"
+    }}\n\
+}}\n";
     
-    IntegrityCodeGenerator::IntegrityCodeGenerator(string dummyPath, string hexString) {
-        stringstream buffer;
-        ifstream dummy(dummyPath);
-        
-        if(!dummy.is_open())
-            spdlog::error("Cannot open dummy template: {}", dummyPath);
-            
-        buffer << dummy.rdbuf();
-        
-        this->dummyTemplate = buffer.str();
-        
-        dummy.close();
+    map<string, string> IntegrityCodeGenerator::createIntegrityCodeFile(){
+        map<string, string> integrityConfig;
+        string text;
+        int idx = 0;
 
-        this->hexString = hexString;
-    }
-
-    string IntegrityCodeGenerator::createIntegrityCodeFile(string dirPath){
-        string modifiedData = this->dummyTemplate;
-        size_t pos = modifiedData.find("__binary_integrity");
-        if (pos != string::npos) {
-            modifiedData.replace(pos, 18, "__binary_integrity_" + this->hexString);
-        }
-        pos = modifiedData.find("0xDEADBEEF");
-        
-        if (pos != string::npos) {
-            modifiedData.replace(pos, 10, "0x" + this->hexString);
+        // Hash Table 생성
+        for(const auto& target : this->hashTable) {
+            auto table = target.second;
+            text.append(fmt::format(hash_table_template, to_string(idx++), table[IDX_START_ADDR], 
+                                                                        table[IDX_END_ADDR], 
+                                                                        table[IDX_HASH]));
         }
 
-        string fileName = "/binary_integrity_" + this->hexString;
-        string filePath = dirPath + fileName + ".c";
+        idx = 0;
+        for(const auto& target : this->hashTable) {
+            text.append(fmt::format(integrity_function_template, to_string(idx), to_string(idx), to_string(idx), to_string(idx)));
+            idx++;
+        }
+
+        spdlog::debug(text);
         
-        ofstream oFile(filePath);
-        if(oFile.is_open()){
-            oFile << modifiedData;
-            oFile.close();
-            return filePath;
+        ofstream integrityFile(this->filePath);
+        if(integrityFile.is_open()){
+            integrityFile << text;
+            integrityFile.close();
+            return integrityConfig;
         } else {
-            spdlog::error("File {} open failed", filePath);
-            return "";
+            spdlog::error("File {} open failed", this->filePath);
+            return {};
         }
     }
 };

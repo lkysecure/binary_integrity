@@ -1,0 +1,130 @@
+{
+  "obfuscation" : {
+    "activation" : true,
+    "select_mode" : {
+      "mode" : "user",
+      "probability" : {
+        "value" : 50,
+        "targets" : [
+          {
+            "dir_path" : "/home/kiyoung/bitbucket/cat_integration/integrationTest/StudentManager",
+            "files" : [
+              {
+                "file_name" : "StudentManager.c",
+                "functions" : [
+                  "showline",
+                  "addstudent",
+                  "print_student",
+                  "save_to_file"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "user_defines" : [
+        {
+          "dir_path" : "/home/kiyoung/bitbucket/cat-ar_llvm_pass/CSC_MainScheduler/integrationTest",
+          "files" : [
+            {
+              "file_name" : "StudentManager.c",
+              "functions" : [
+                "showline",
+                "add_student",
+                "print_student",
+                "save_to_file"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "apply_mode" : {
+      "mode" : "user",
+      "probability_value" : 51,
+      "sub_function_defined" : {
+        "flattening": 52,
+        "substitution" : 53,
+        "bogus" : 54,
+        "stringobf" : 55
+      }
+    }
+  },
+  "resource_encryption" : {
+    "activation" : true,
+    "resources" : [
+      "/home/kiyoung/bitbucket/cat_integration/integrationTest/StudentManager/build/llvm-ir/StudentManager_exe/studentdata"
+    ],
+    "category" : "WBC",
+    "algorithm" : "WBC_AES128",
+    "mode" : "cbc",
+    "key_path" : "/home/kiyoung/bitbucket/cat_integration/integrationTest/StudentManager"
+  },
+  "code_encoding" : {
+    "activation" : true,
+    "option" : "global"
+  },
+  "string_encryption" : {
+    "activation" : true,
+    "category" : "WBC",
+    "algorithm" : "WBC_AES128",
+    "mode" : "cbc",
+    "key_path" : "dir_path_data",
+    "option" : "global"
+  },
+  "anti_debugging" : {
+    "activation" : true,
+    "select_mode" : {
+      "mode" : "user",
+      "probability": {
+        "value" : 50,
+        "targets" : []
+      },
+      "user_defines" : [
+        {
+          "dir_path" : "/home/kiyoung/bitbucket/cat_integration/integrationTest/StudentManager",
+          "files" : [
+            {
+              "file_name" : "StudentManager.c",
+              "functions" : [
+                "showline",
+                "add_student",
+                "print_student",
+                "save_to_file"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "binary_integrity" : {
+    "activation" : true,
+    "select_mode" : {
+      "mode" : "user",
+      "probability" : {
+        "value" : 10,
+        "targets" : [
+        ]
+      },
+      "user_defines" : [
+        {
+          "dir_path" : "/home/kiyoung/bitbucket/cat_integration/integrationTest/StudentManager",
+          "files" : [
+            {
+              "file_name" : "StudentManager.c",
+              "functions" : [
+                "load_from_file",
+                "menu",
+                "add_student"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "apply_mode1" : {
+      "probability_value" : 50
+    }
+  }
+}

@@ -106,6 +106,9 @@ namespace coontec {
         vector<string> getTargetFunctions(string json);
         map<string, string> doObjDump(vector<string> symbols, string output);
 
+        vector<string> extractAllFunctions();
+        unordered_map<string, string> createIntegrityVerificationMap(vector<string> targets, vector<string> allFunctions);
+
         // 무결성 코드 생성
         bool doCodeIntegrity();
     };

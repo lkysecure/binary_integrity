@@ -41,16 +41,19 @@ target triple = "x86_64-pc-linux-gnu"
 define dso_local i32 @main() #0 {
   %1 = alloca i32, align 4
   store i32 0, i32* %1, align 4
+  %2 = call i32 (...) @binary_integrity_1()
   call void @Init()
   call void @Run()
   call void @Exit()
   ret i32 0
 }
 
+declare dso_local i32 @binary_integrity_1(...) #1
+
 ; Function Attrs: noinline nounwind optnone uwtable
 define dso_local void @Init() #0 {
   %1 = alloca %struct._IO_FILE*, align 8
-  %2 = call noalias %struct._IO_FILE* @fopen(i8* getelementptr inbounds ([9 x i8], [9 x i8]* @.str.3, i64 0, i64 0), i8* getelementptr inbounds ([2 x i8], [2 x i8]* @.str.4, i64 0, i64 0))
+  %2 = call %struct._IO_FILE* @fopen(i8* getelementptr inbounds ([9 x i8], [9 x i8]* @.str.3, i64 0, i64 0), i8* getelementptr inbounds ([2 x i8], [2 x i8]* @.str.4, i64 0, i64 0))
   store %struct._IO_FILE* %2, %struct._IO_FILE** %1, align 8
   %3 = load %struct._IO_FILE*, %struct._IO_FILE** %1, align 8
   %4 = icmp ne %struct._IO_FILE* %3, null
@@ -97,7 +100,7 @@ define dso_local void @Init() #0 {
   ret void
 }
 
-declare dso_local noalias %struct._IO_FILE* @fopen(i8*, i8*) #1
+declare dso_local %struct._IO_FILE* @fopen(i8*, i8*) #1
 
 declare dso_local i64 @fread(i8*, i64, i64, %struct._IO_FILE*) #1
 
@@ -617,7 +620,7 @@ define dso_local void @ViewAll() #0 {
 ; Function Attrs: noinline nounwind optnone uwtable
 define dso_local void @Exit() #0 {
   %1 = alloca %struct._IO_FILE*, align 8
-  %2 = call noalias %struct._IO_FILE* @fopen(i8* getelementptr inbounds ([9 x i8], [9 x i8]* @.str.3, i64 0, i64 0), i8* getelementptr inbounds ([2 x i8], [2 x i8]* @.str.23, i64 0, i64 0))
+  %2 = call %struct._IO_FILE* @fopen(i8* getelementptr inbounds ([9 x i8], [9 x i8]* @.str.3, i64 0, i64 0), i8* getelementptr inbounds ([2 x i8], [2 x i8]* @.str.23, i64 0, i64 0))
   store %struct._IO_FILE* %2, %struct._IO_FILE** %1, align 8
   %3 = load %struct._IO_FILE*, %struct._IO_FILE** %1, align 8
   %4 = icmp ne %struct._IO_FILE* %3, null
@@ -660,7 +663,7 @@ attributes #4 = { nounwind }
 !0 = !{i32 1, !"wchar_size", i32 4}
 !1 = !{i32 7, !"uwtable", i32 1}
 !2 = !{i32 7, !"frame-pointer", i32 2}
-!3 = !{!"Ubuntu clang version 13.0.1-++20220217091255+75e33f71c2da-1~exp1~20220217091338.8"}
+!3 = !{!"Ubuntu clang version 13.0.1-++20220120110924+75e33f71c2da-1~exp1~20220120231001.58"}
 !4 = distinct !{!4, !5}
 !5 = !{!"llvm.loop.mustprogress"}
 !6 = distinct !{!6, !5}
