@@ -93,7 +93,7 @@ namespace coontec {
         map<string, uint32_t> extractSymbolAddressMap(map<string, string> symbolsInfo);
 
         // 코드 최적화 수행
-        bool doOptPass(boost::json::object configJson, vector<string>& insertedFiles, int mode, string options);
+        bool doOptPass(boost::json::array configJson, string filePath, string options);
 
         // 작업 디렉토리 설정
         WorkSpaceConfig& getWorkspaceConfig();

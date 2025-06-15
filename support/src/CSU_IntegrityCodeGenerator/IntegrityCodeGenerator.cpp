@@ -31,20 +31,19 @@ string integrity_function_template = \
     map<string, string> IntegrityCodeGenerator::createIntegrityCodeFile(){
         map<string, string> integrityConfig;
         string text;
-        int idx = 0;
 
         // Hash Table 생성
-        for(const auto& target : this->hashTable) {
-            auto table = target.second;
+        int idx = 0;
+        for(const auto& [caller, table] : this->hashTable) {
             text.append(fmt::format(hash_table_template, to_string(idx++), table[IDX_START_ADDR], 
-                                                                        table[IDX_END_ADDR], 
-                                                                        table[IDX_HASH]));
+                                                                           table[IDX_END_ADDR], 
+                                                                           table[IDX_HASH]));
         }
 
         idx = 0;
-        for(const auto& target : this->hashTable) {
+        for(const auto& [caller, table] : this->hashTable) {
             text.append(fmt::format(integrity_function_template, to_string(idx), to_string(idx), to_string(idx), to_string(idx)));
-            idx++;
+            integrityConfig[caller] = "binary_integrity_" + to_string(idx++);
         }
 
         spdlog::debug(text);

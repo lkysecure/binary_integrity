@@ -184,24 +184,15 @@ namespace coontec {
         return symbol_list;
     }
 
-    bool CodeBuilder::doOptPass(boost::json::object configJson, vector<string>& insertedFiles, int mode, string options){
-        // 원본 소스코드의 IR 코드 변환
-        // this->llvm.createIr(this->workspace.getInputTarget(), this->workspace.getIRTarget());
-        
-        // 생성된 무결성 검증 코드 파일 리스트 수집 및 문자열 이어 붙이기
-        string linked_files = " ";
-        for(const auto& file : insertedFiles){
-            // string bcTarget = filesystem::path(file).parent_path().string() + BC_EXTENSION;
-            string bcTarget = filesystem::path(file).replace_extension().string() + BC_EXTENSION;
-//            spdlog::debug("[doOptPass] bcTarget = {}", bcTarget);
-            llvm.createBC(file, bcTarget);
-            linked_files += bcTarget + " ";
-        }
+    bool CodeBuilder::doOptPass(boost::json::array configJson, string filePath, string options){
+        // 생성된 무결성 검증 코드를 bc 파일로 변환
+        string bcFilePath = filesystem::path(filePath).replace_extension().string() + BC_EXTENSION;
+        llvm.createBC(filePath, bcFilePath);
 
-        linked_files += workspace.getInput();
+        string filesToString = " " + bcFilePath + " " + workspace.getInput();
 
         // 수집한 파일들의 llvm-link 수행
-        llvm.link(linked_files, workspace.getMergeBC());
+        llvm.link(filesToString, workspace.getMergeBC());
         
         // llvm-link로 생성된 BC 파일을 IR 파일로 변환
         llvm.llvmDis(workspace.getMergeBC(), workspace.getMergeIR());
@@ -321,13 +312,13 @@ namespace coontec {
 
         unique_ptr<Module> mod = parseIRFile(this->workspace.getInput(), err, ctx);
         if(!mod) {
-            spdlog::error("Parsing IR file is failed ({})", this->workspace.getInput());
+            spdlog::error("---- Parsing IR file is failed ({})", this->workspace.getInput());
             return {};
         }
 
         FunctionExtractor FE;
         if(!FE.run(*mod)){
-            spdlog::error("The function lists are empty");
+            spdlog::error("---- The function lists are empty");
             return {};
         }
 
@@ -367,7 +358,7 @@ namespace coontec {
             }
 
             if(!assigned) {
-                spdlog::warn("Could not assign target for caller {}", caller);
+                spdlog::warn("---- Could not assign target for caller {}", caller);
             }
         }
 
@@ -382,11 +373,11 @@ namespace coontec {
     bool CodeBuilder::doCodeIntegrity()
     {
         // 1. security json 파일로부터 보호 대상 함수 정보 추출
-        spdlog::info("-- Extract target functions from security json...");
+        spdlog::info("-- 1.Extract target functions from security json...");
         vector<string> targetFunctionLists = getTargetFunctions(securityJson);
 
         // 2. 원본 IR 파일로부터 모든 함수 정보 추출
-        spdlog::info("-- Extract all functions from target IR file...");
+        spdlog::info("-- 2.Extract all functions from target IR file...");
         vector<string> functionLists = extractAllFunctions();
         if(functionLists.empty()) {
             return false;
@@ -394,7 +385,7 @@ namespace coontec {
 
         // 3. [모든 함수 정보], [보호 대상 함수 정보]를 입력으로 무결성 검증 랜덤화 규칙 선정
         // 3.1. 랜덤화 규칙 정보를 json format 파일로 생성
-        spdlog::info("-- Create random verification mapping table...");
+        spdlog::info("-- 3.Create random verification mapping table...");
         auto mappingTable = createIntegrityVerificationMap(targetFunctionLists, functionLists);
         if(mappingTable.empty()) {
             return false;
@@ -402,28 +393,28 @@ namespace coontec {
 
         // 4. Dummy 버전 무결성 검증 코드 삽입
         // 4.1. 보호 대상 함수의 개수 만큼 무결성 검증 코드 파일 생성
+        spdlog::info("-- 4.Instrument binary integrity code into target file (Dummy Mode)...");
         unordered_map<string, vector<string>> hashTable;
         for(const auto& target : mappingTable) {
             hashTable[target.first] = {"0xDEADBEEF", "0xDEADBEEF", "0xDEADBEEF"};
         }
         IntegrityCodeGenerator codeGenerator(this->dummyPath, hashTable);
-        if(codeGenerator.createIntegrityCodeFile().empty()){
+        auto integrityConfig = codeGenerator.createIntegrityCodeFile();
+        if(integrityConfig.empty()){
+            spdlog::error("---- Integrity config information is empty");
             return false;
         }
 
         // 4.2. [랜덤화 규칙 정보 파일]과 [무결성 검증 코드 파일]을 기반으로 1차 무결성 검증 코드 삽입 수행
-        // boost::json::object rootConfigJson;
-        // boost::json::array symbolsArray;
-        // int i = 0;
-        // for(auto [target, table] : hashTable){
-        //     boost::json::object symbolObj;
-        //     symbolObj["function"] = target;
-        //     symbolObj["integrity"] = "binary_integrity_" + to_string(i++);
+        boost::json::array rootArray;
+        for(auto [caller, function] : integrityConfig){
+            boost::json::object symbolObj;
+            symbolObj["caller"] = caller;
+            symbolObj["function"] = function;
 
-        //     symbolsArray.push_back(symbolObj);
-        // }
-        // rootConfigJson["targets"] = symbolsArray;
-        // doOptPass(rootConfigJson, insertedFiles, DUMMY_MODE, this->option);
+            rootArray.push_back(symbolObj);
+        }
+        doOptPass(rootArray, this->dummyPath, this->option);
 
         // 4.3. 1차 무결성 검증 코드 삽입으로 생성된 IR 파일을 기반으로 실행 파일 생성
 
