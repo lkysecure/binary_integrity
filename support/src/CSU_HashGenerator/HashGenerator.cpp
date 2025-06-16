@@ -6,292 +6,153 @@
 #include <boost/algorithm/string.hpp>
 
 #include <spdlog/spdlog.h>
+#include <spdlog/fmt/ranges.h>
 
 #include "support/include/CSU_HashGenerator/HashGenerator.h"
 
-#define HASH_TABLE
-#define INTEGRITY_CODE(name, idx)
-
-namespace coontec{
-    uint32_t HashCalculator::djb2(vector<string>& target) {
-        uint32_t hash = 5381;
-        for (const string& x : target) {
-            auto byteVal = static_cast<uint32_t>(stoul(x, nullptr, 16));
-            hash = ((hash << 5) + hash) ^ byteVal;
-        }
-        return hash;
+namespace coontec {
+    HashGenerator::HashGenerator(const std::string& filename) {
+        bfd_init();
+        openBfd(filename);
+        loadSymbols();
     }
 
-    string HashCalculator::formatToHex(long long value) {
+    HashGenerator::~HashGenerator() {
+        if (symtab_) {
+            free(symtab_);
+        }
+        if (abfd_) {
+            bfd_close(abfd_);
+        }
+    }
+
+    void HashGenerator::openBfd(const std::string& filename) {
+        abfd_ = bfd_openr(filename.c_str(), nullptr);
+        if (!abfd_) {
+            throw std::runtime_error("Failed to open ELF file: " + filename);
+        }
+
+        if (!bfd_check_format(abfd_, bfd_object)) {
+            bfd_close(abfd_);
+            abfd_ = nullptr;
+            throw std::runtime_error("Invalid ELF format.");
+        }
+
+        if (!(bfd_get_file_flags(abfd_) & HAS_SYMS)) {
+            bfd_close(abfd_);
+            abfd_ = nullptr;
+            throw std::runtime_error("No symbols found.");
+        }
+    }
+
+    void HashGenerator::loadSymbols() {
+        long storage_needed = bfd_get_symtab_upper_bound(abfd_);
+        if (storage_needed <= 0) {
+            throw std::runtime_error("No symbol table.");
+        }
+
+        symtab_ = (asymbol**)malloc(storage_needed);
+        symbol_count_ = bfd_canonicalize_symtab(abfd_, symtab_);
+        if (symbol_count_ <= 0) {
+            free(symtab_);
+            symtab_ = nullptr;
+            throw std::runtime_error("Failed to load symbols.");
+        }
+    }
+
+    std::vector<string> HashGenerator::getHashTable(const std::string& functionName, size_t maxBytes) {
+        bfd_vma func_vma = 0;
+        asection* func_section = nullptr;
+        bfd_size_type func_offset = 0;
+        bfd_size_type func_size = 0;
+
+        bool found = false;
+
+        // 1. 함수 심볼 찾기
+        for (long i = 0; i < symbol_count_; ++i) {
+            asymbol* sym = symtab_[i];
+            if (functionName == sym->name && (sym->flags & BSF_FUNCTION)) {
+                func_vma = sym->value;
+                func_section = sym->section;
+                found = true;
+                break;
+            }
+        }
+
+        if (!found) {
+            throw std::runtime_error("Function not found: " + functionName);
+        }
+
+        // 2. 함수 오프셋 계산
+        func_offset = func_vma;  // sym->value는 섹션 내 offset
+
+        // 3. 함수 크기 추정 (다음 심볼까지 거리)
+        bfd_vma next_func_vma = func_section->size;
+        for (long i = 0; i < symbol_count_; ++i) {
+            asymbol* sym = symtab_[i];
+            if ((sym->flags & BSF_FUNCTION) &&
+                sym->section == func_section &&
+                sym->value > func_vma &&
+                sym->value < next_func_vma) {
+                next_func_vma = sym->value;
+            }
+        }
+
+        func_size = next_func_vma - func_vma;
+        if (func_size > maxBytes) {
+            func_size = maxBytes;
+        }
+
+        // 4. 섹션 데이터 전체 읽기 후, offset 위치에서 함수 바이트 추출
+        std::vector<uint8_t> section_data(func_section->size);
+        bfd_get_section_contents(abfd_, func_section, section_data.data(), 0, func_section->size);
+
+        if (func_offset + func_size > func_section->size) {
+            throw std::runtime_error("Function size exceeds section boundary.");
+        }
+
+        std::vector<uint8_t> func_bytes(section_data.begin() + func_offset,
+                                    section_data.begin() + func_offset + func_size);
+
+        auto djb2_hash = [](const std::vector<uint8_t>& data) -> uint32_t {
+            uint32_t hash = 5381;
+            for(uint8_t byte : data) {
+                hash = ((hash << 5) + hash) ^ byte;
+            }
+            return hash;
+        };
+
+        uint32_t hash_value = djb2_hash(func_bytes);
+
+        bfd_vma lma_base = bfd_section_lma(func_section);
+        bfd_vma physical_start = lma_base + func_offset;
+        bfd_vma physical_end = physical_start + func_size;
+
+        vector<string> result;
         stringstream ss;
-        ss << hex << value;
-        return ss.str();
-    }
 
-#ifdef ARCH_X86
-    map<string, map<string, vector<uint32_t>>> HashCalculator::getHashTables() {
-        map<string, map<string, vector<uint32_t>>> hashTables;
+        ss << "0x" << hex << physical_start;
+        result.push_back(ss.str());
+        ss.str(""); ss.clear();
 
-        for (const string& target : this->targets) {
-            spdlog::info("==============================");
-            spdlog::info("Generate \"{}\" Hash Table...", target);
-            spdlog::info("==============================");
+        ss << "0x" << hex << physical_end;
+        result.push_back(ss.str());
+        ss.str(""); ss.clear();
 
-            map<string, vector<uint32_t>> targetTable;
-            vector<string> addrTable;
-            vector<vector<string>> hexTable;
-            vector<string> immTable;
-            vector<vector<string>> bbRange;
-            vector<uint32_t> hashTable;
-            int bb_count = 0;
+        ss << "0x" << hex << hash_value;
+        result.push_back(ss.str());
+        ss.str(""); ss.clear();
 
-            string data = objdumpOutputs.at(target);
-            boost::regex re_data("[0-9a-f]{16} <");
-            vector<string> data_split(boost::sregex_token_iterator(data.begin(), data.end(), re_data, -1), boost::sregex_token_iterator());
-
-            for (const string& x : data_split) {
-                boost::smatch match;
-                boost::regex re_title(".*>:");
-                string title;
-                if (boost::regex_search(x, match, re_title)) {
-                    title = match.str(0);
-                } else {
-                    title = "";
-                }
-
-                string symbolName = title.substr(0, title.size() - 2);
-                if (symbolName != target) {
-                    continue;
-                } else {
-                    vector<string> disassembleData;
-                    boost::split(disassembleData, x, boost::is_any_of("\n"));
-
-                    for (size_t i = 1; i < disassembleData.size(); ++i) {
-                        string line = disassembleData[i];
-                        if (line.find(':') != string::npos) {
-                            string address = boost::trim_copy(line.substr(0, line.find(':')));
-                            addrTable.push_back(address);
-
-                            boost::regex reHex(":[0-9a-f ]+\t");
-                            string hexdata;
-                            boost::regex_search(line, match, reHex);
-                            hexdata = match.str(0);
-                            vector<std::string> hexVec;
-                            boost::regex re_byte("[0-9a-f]{2}");
-                            string::const_iterator search_start(hexdata.cbegin());
-                            while (boost::regex_search(search_start, hexdata.cend(), match, re_byte)) {
-                                hexVec.push_back(match.str());
-                                search_start = match.suffix().first;
-                            }
-                            hexTable.push_back(hexVec);
-
-                            string immdata;
-                            size_t immPos = line.find("# imm = 0x");
-                            if (immPos != string::npos) {
-                                immdata = line.substr(immPos + 10);
-                            } else {
-                                immdata = "";
-                            }
-                            immTable.push_back(immdata);
-                        } else {
-                            spdlog::debug("Undefined Line: {}", line);
-                        }
-                    }
-                }
-            }
-
-            addrTable.pop_back();
-            hexTable.pop_back();
-            immTable.pop_back();
-
-            string addrLog;
-            for (const auto& addr : addrTable) {
-                if(addr.empty())
-                    addrLog.append("\"\" ");
-                addrLog.append(addr).append(" ");
-            }
-            spdlog::debug("address table: {}", addrLog);
-
-            string hexLog;
-            for (const auto& hexRow : hexTable) {
-                for (const auto& hexVal : hexRow) {
-                    if(hexVal.empty())
-                        hexLog.append("\"\" ");
-                    hexLog.append(hexVal).append(" ");
-                }
-            }
-            spdlog::debug("hex data table: {}", hexLog);
-
-            string immLog;
-            for (const auto& imm : immTable) {
-                if(imm.empty())
-                    immLog.append("\"\" ");
-                immLog.append(imm).append(" ");
-            }
-            spdlog::debug("immediate table: {}", immLog);
-
-            long long startAddr = stoll(addrTable.front(), nullptr, 16);
-            long long endAddr = stoll(addrTable.back(), nullptr, 16);
-            for (size_t index = 0; index < immTable.size(); ++index) {
-                if (!immTable[index].empty()) {
-                    long long int_addr = stoll(immTable[index], nullptr, 16);
-                    if ((startAddr < int_addr) && (int_addr < endAddr)) {
-                        if (index + 1 < immTable.size() && index + 2 < immTable.size() &&
-                            !immTable[index + 1].empty() && !immTable[index + 2].empty()) {
-                            long long intNextAddr = stoll(immTable[index + 1], nullptr, 16);
-                            long long intNextNextAddr = stoll(immTable[index + 2], nullptr, 16);
-                            if (startAddr < intNextAddr && intNextAddr < endAddr && startAddr < intNextNextAddr && intNextNextAddr < endAddr) {
-                                bbRange.push_back({formatToHex(intNextAddr), formatToHex(intNextNextAddr)});
-                                bb_count++;
-                            }
-                        }
-                    }
-                }
-            }
-
-            string bbRangeLog;
-            for (const auto& range : bbRange) {
-                bbRangeLog.append("[").append(range[0]).append(", ").append(range[1]).append("] ");
-            }
-            spdlog::debug("BasicBlock Range: {}", bbRangeLog);
-
-            for (const auto& range : bbRange) {
-                long long startRange = stoll(range[0], nullptr, 16);
-                long long endRange = stoll(range[1], nullptr, 16);
-                vector<string> byte_list;
-                for (const auto& address : addrTable) {
-                    long long intRange = stoll(address, nullptr, 16);
-                    if (startRange <= intRange && intRange < endRange) {
-                        size_t index = &address - &addrTable[0];
-                        for (const auto& item : hexTable[index]) {
-                            byte_list.push_back(item);
-                        }
-                    }
-                }
-
-                string byteListLog;
-                for (const auto& byte : byte_list) {
-                    byteListLog.append(byte).append(" ");
-                }
-                spdlog::debug("byte_list: {}", byteListLog);
-
-                hashTable.push_back(djb2(byte_list));
-            }
-
-            targetTable["hash_table"] = hashTable;
-            targetTable["bbcount"] = {static_cast<uint32_t>(bb_count)};
-            hashTables[target] = targetTable;
-
-            for (const auto& hashData : hashTable) {
-                stringstream ss;
-                ss << hex << uppercase << setw(8) << setfill('0') << hashData;
-                spdlog::info("hash data: 0x{}", ss.str());
-            }
+        spdlog::debug("---- Function: {}", functionName);
+        spdlog::debug("------ Start Address: {}", result[0]);
+        spdlog::debug("------ End Address: {}", result[1]);
+        spdlog::debug("------ Hash: {}", result[2]);
+        vector<string> hex_bytes_string;
+        for(auto byte : func_bytes){
+            hex_bytes_string.push_back(fmt::format("{:02X}", byte));
         }
+        spdlog::debug("------ Bytes: {}", fmt::join(hex_bytes_string, " "));
 
-        return hashTables;
+        return result;
     }
-#endif
-
-#ifdef ARCH_ARM32
-    map<string, map<string, vector<uint32_t>>> HashCalculator::getHashTables() {
-        map<string, map<string, vector<uint32_t>>> hashTables;
-
-        for (const string& target : this->targets) {
-            spdlog::info("===========================");
-            spdlog::info("Generate \"{}\" Hash Table...", target);
-            spdlog::info("===========================");
-
-            vector<ObjdumpInfo> objdumpInfo;
-
-            string data = objdumpOutputs[target];
-            vector<string> splitData;
-            boost::split(splitData, data, boost::is_any_of("\n"));
-
-            boost::regex pattern(
-                R"(^\s*([0-9a-fA-F]+):\s+([0-9a-fA-F]{8})\s+([\S ].*?)(?:\s+;\s+([0-9a-fA-F]+))?(?:\s+<.*>)?$)"
-            );
-            boost::smatch match;
-
-            for(const auto& line : splitData){
-                if(boost::regex_search(line, match, pattern)){
-                    ObjdumpInfo info;
-                    info.address        = match[1].str();
-                    info.hex            = match[2].str();
-                    info.disassemble    = match[3].str();
-                    info.comment        = match[4].matched ? match[4].str() : "";
-
-                    objdumpInfo.push_back(info);
-                }
-            }
-
-            vector<ObjdumpInfo> filteredInfo;
-            for(const auto& info : objdumpInfo){
-                if(!info.comment.empty() 
-                    && info.disassemble.find("ldr") != string::npos 
-                    && info.disassemble.find("pc") != string::npos) {
-                        filteredInfo.push_back(info);
-                    }
-            }
-
-            boost::regex wordPattern(R"(\.word\s+(0x[0-9a-fA-F]+))");
-            vector<string> bbRange;
-            for(const auto& info : filteredInfo){
-                for(const auto& orgInfo : objdumpInfo){
-                    if(info.comment == orgInfo.address){
-                        boost::smatch wordMatch;
-                        if(boost::regex_search(orgInfo.disassemble, wordMatch, wordPattern)) {
-                            long matchedAddr  = strtol(wordMatch[1].str().c_str(), NULL, 16);
-                            long tgtStartAddr = strtol(objdumpInfo.begin()->address.c_str(), NULL, 16);
-                            long tgtEndAddr   = strtol(objdumpInfo.back().address.c_str(), NULL, 16);
-                            if(tgtStartAddr <= matchedAddr && matchedAddr <= tgtEndAddr){
-                                string hexString = wordMatch[1].str().substr(2);
-                                size_t nonZeroPos = hexString.find_first_not_of('0');
-                                bbRange.push_back(hexString.substr(nonZeroPos));
-                            }
-                        }
-                    }
-                }
-            }
-
-            int bbCount = 0;
-            vector<uint32_t> hashTable;
-            for(int i = 0; i < bbRange.size(); i+=2){
-                auto startAddr = strtol(bbRange[i].c_str(), NULL, 16);
-                auto endAddr   = strtol(bbRange[i+1].c_str(), NULL, 16);
-                vector<string> hexTable;
-
-                for(const auto& info : objdumpInfo){
-                    auto curAddr = strtol(info.address.c_str(), NULL, 16);
-                    if(startAddr <= curAddr && curAddr < endAddr){
-                        for(int i = info.hex.length() - 2; i >= 0; i -= 2) {
-                            hexTable.push_back(info.hex.substr(i, 2));
-                        }
-                    }
-                }
-
-                bbCount++;
-                hashTable.push_back(djb2(hexTable));
-            }
-
-            map<string, vector<uint32_t>> targetTable;
-            targetTable["hash_table"] = hashTable;
-            targetTable["bbcount"] = {static_cast<uint32_t>(bbCount)};
-            hashTables[target] = targetTable;
-
-            for (const auto& hashData : hashTable) {
-                stringstream ss;
-                ss << hex << uppercase << setw(8) << setfill('0') << hashData;
-                spdlog::info("hash data: 0x{}", ss.str());
-            }
-
-            spdlog::info("======================");
-        }
-
-        return hashTables;
-    }
-#endif
-
 }
-
-

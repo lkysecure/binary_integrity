@@ -184,7 +184,7 @@ namespace coontec {
         return symbol_list;
     }
 
-    bool CodeBuilder::doOptPass(boost::json::array configJson, string filePath, string options){
+    bool CodeBuilder::doInstrumentation(boost::json::array configJson, string filePath){
         // 생성된 무결성 검증 코드를 bc 파일로 변환
         string bcFilePath = filesystem::path(filePath).replace_extension().string() + BC_EXTENSION;
         llvm.createBC(filePath, bcFilePath);
@@ -192,7 +192,7 @@ namespace coontec {
         string filesToString = " " + bcFilePath + " " + workspace.getInput();
 
         // 수집한 파일들의 llvm-link 수행
-        llvm.link(filesToString, workspace.getMergeBC());
+        llvm.llvmLink(filesToString, workspace.getMergeBC());
         
         // llvm-link로 생성된 BC 파일을 IR 파일로 변환
         llvm.llvmDis(workspace.getMergeBC(), workspace.getMergeIR());
@@ -205,12 +205,9 @@ namespace coontec {
         jsonFile << jsonToString;
         jsonFile.close();
 
-        llvm.optPass(workspace.getCurrentWorkingDirectory()/"config.json",
+        llvm.llvmOpt(workspace.getCurrentWorkingDirectory()/"config.json",
                      workspace.getMergeIR(),
                      workspace.getInsertIR());
-
-        // ELF 파일 생성
-        llvm.createElf(workspace.getInsertIR(), workspace.getOutput(), options);
 
         return true;
     }
@@ -414,130 +411,45 @@ namespace coontec {
 
             rootArray.push_back(symbolObj);
         }
-        doOptPass(rootArray, this->dummyPath, this->option);
+        doInstrumentation(rootArray, this->dummyPath);
 
         // 4.3. 1차 무결성 검증 코드 삽입으로 생성된 IR 파일을 기반으로 실행 파일 생성
+        llvm.createElf(workspace.getInsertIR(), workspace.getOutput(), this->option);
 
         // 5. Dummy 버전 실행 파일을 대상으로 보호 대상별 Hash 값 산출
+        spdlog::info("-- 5. Calculate Hash from dummy executable file");
+        HashGenerator generator(workspace.getOutput());
+        hashTable.clear();
+        for(const auto& target : mappingTable) {
+            hashTable[target.first] = generator.getHashTable(target.second);
+        }
 
         // 6. Final 버전 무결성 검증 코드 삽입
         // 6.1. 보호 대상 함수의 개수 만큼 무결성 검증 코드 파일 생성
+        spdlog::info("-- 6.Instrument binary integrity code into target file (Final Mode)...");
+        codeGenerator = IntegrityCodeGenerator(this->dummyPath, hashTable);
+        integrityConfig.clear();
+        integrityConfig = codeGenerator.createIntegrityCodeFile();
+        if(integrityConfig.empty()){
+            spdlog::error("---- Integrity config information is empty");
+            return false;
+        }
 
         // 6.2. [랜덤화 규칙 정보 파일]과 [무결성 검증 코드 파일]을 기반으로 1차 무결성 검증 코드 삽입 수행
+        rootArray.clear();
+        for(auto [caller, function] : integrityConfig){
+            boost::json::object symbolObj;
+            symbolObj["caller"] = caller;
+            symbolObj["function"] = function;
+
+            rootArray.push_back(symbolObj);
+        }
+        doInstrumentation(rootArray, this->dummyPath);
 
         // 6.3. 1차 무결성 검증 코드 삽입으로 생성된 IR 파일을 기반으로 실행 파일 생성
+        llvm.createElf(workspace.getInsertIR(), workspace.getOutput(), this->option);
 
         return true;
-
-        // auto symbolObjDump = doObjDump(targetSymbols, output);
-
-        // // 현재 workspace를 "0" 번으로 설정하여 0/ 디렉터리 생성
-        // getWorkspaceConfig().setWorkingDirectory(0);
-
-        // // dummy mode로 opt pass 및 실행 파일 생성
-        // auto symbolTables = extractSymbolAddressMap(symbolObjDump);
-
-        // vector<string> insertedFiles;
-        // insertedFiles.push_back(dummyPath);
-
-        // boost::json::object rootConfigJson;
-        // boost::json::array symbolsArray;
-        // for(auto [symbol, address] : symbolTables){
-        //     boost::json::object symbolObj;
-        //     symbolObj["symbol"] = symbol;
-        //     symbolObj["address"] = address;
-        //     symbolObj["bbcount"] = 0;
-        //     symbolObj["files"] = boost::json::array();
-
-        //     symbolsArray.push_back(symbolObj);
-        // }
-        // rootConfigJson["targets"] = symbolsArray;
-        // doOptPass(rootConfigJson, insertedFiles, DUMMY_MODE, this->option);
-
-        // auto objdumpOutput = doObjDump(targetSymbols, getWorkspaceConfig().getOutput());
-
-        // HashCalculator calculator(targetSymbols, objdumpOutput);
-        // auto hashTables = calculator.getHashTables();
-
-        // for(auto& symbol : targetSymbols){
-        //     hashTables[symbol]["address"].push_back(symbolTables[symbol]);
-        // }
-
-        // int totalBbcount = 0;
-        // for(auto& [symbol, data] : hashTables){
-        //     totalBbcount += data.at("bbcount")[0];
-        // }
-
-        // for(auto [symbol, data] : hashTables){
-        //     spdlog::debug("symbol: {}", symbol);
-        //     spdlog::debug("ㄴ address: {}", data["address"][0]);
-        //     spdlog::debug("ㄴ bbcount: {}", data["bbcount"][0]);
-        // }
-
-        // auto symbolRange = sortSymbolPriority(hashTables);
-
-        // vector<string> codeFileList;
-        // map<string, vector<string>> hashLists;
-        // bool isDummyStage = true;
-        // map<string, map<string, vector<uint32_t>>> integrityHashTables;
-
-        // for(int i = 1; i <= totalBbcount; ++i){
-        //     string currentSymbol;
-        //     spdlog::info("===================================");
-        //     spdlog::info("stage {} proceed..", i);
-        //     for (const auto& [symbol, rangeValue] : symbolRange) {
-        //         if (rangeValue.at("start") <= i && i <= rangeValue.at("end")) {
-        //             currentSymbol = symbol;
-        //         }
-        //     }
-        //     spdlog::info("current stage symbol: {}", currentSymbol);
-        //     spdlog::info("===================================");
-
-        //     auto currentHashTables = isDummyStage ? hashTables : integrityHashTables;
-        //     if(isDummyStage) isDummyStage = false;
-
-        //     getWorkspaceConfig().setWorkingDirectory(i);
-        //     string configFilePath = (getWorkspaceConfig().getCurrentWorkingDirectory() / "config.json").string();
-        //     spdlog::info("configFilePath: {}", configFilePath);
-
-        //     int hashIndex = 0;
-        //     for (const auto& [symbol, rangeValue] : symbolRange) {
-        //         if (rangeValue.at("start") <= i && i <= rangeValue.at("end")) {
-        //             hashIndex = rangeValue.at("end") - i;
-        //         }
-        //     }
-
-        //     // Create binary integrity code in string version
-        //     int hashValue = currentHashTables[currentSymbol]["hash_table"][hashIndex];
-        //     std::stringstream ss;
-        //     ss << hex << uppercase << hashValue;
-
-        //     IntegrityCodeGenerator icg(dummyPath, ss.str());
-        //     auto filePath = icg.createIntegrityCodeFile(getWorkspaceConfig().getCurrentWorkingDirectory().string());
-
-        //     // Insert integrity code list into hash list
-        //     hashLists[currentSymbol].insert(hashLists[currentSymbol].begin(), "__binary_integrity_" + ss.str());
-        //     ofstream list_file(configFilePath);
-        //     for (const auto& data : codeFileList) {
-        //         list_file << data << "\n";
-        //     }
-        //     list_file.close();
-
-        //     insertedFiles.push_back(filePath);
-        //     if (i == totalBbcount) {
-        //         insertedFiles.erase(insertedFiles.begin());
-        //     }
-
-        //     auto integrityConfig = createIntegrityConfig(hashTables, hashLists);
-
-        //     doOptPass(integrityConfig, insertedFiles, INTEGRITY_MODE, this->option);
-
-        //     objdumpOutput = doObjDump(targetSymbols, getWorkspaceConfig().getOutput());
-        //     calculator = HashCalculator(targetSymbols, objdumpOutput);
-        //     integrityHashTables = calculator.getHashTables();
-        // }
-
-        // return true;
     }
 #endif
 

@@ -104,6 +104,8 @@ target_link_libraries(RandomBinaryIntegrityPass "$<$<PLATFORM_ID:Darwin>:-undefi
 target_include_directories(RandomBinaryIntegrityPass PRIVATE llvm)
 
 find_package(ZLIB REQUIRED)
+find_library(LIB_BFD bfd REQUIRED)
+find_library(LIB_DL dl REQUIRED)
 
 llvm_map_components_to_libnames(LLVM_LIBS Core IRReader Support CodeGen Passes)
 
@@ -117,6 +119,6 @@ add_executable(CodeBuilder
                
                support/src/CSU_IntegrityCodeGenerator/IntegrityCodeGenerator.cpp
 )
-target_link_libraries(CodeBuilder ${LIB_BOOST} ${LLVM_LIBS} ZLIB::ZLIB CAT-AR_Configuration)
+target_link_libraries(CodeBuilder ${LIB_BOOST} ${LLVM_LIBS} ZLIB::ZLIB ${LIB_BFD} ${LIB_DL} CAT-AR_Configuration)
 target_include_directories(CodeBuilder PRIVATE .)
 target_compile_definitions(CodeBuilder PRIVATE ARCH_X86)

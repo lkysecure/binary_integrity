@@ -57,11 +57,17 @@ namespace coontec {
         doCmd(this->cmdClang + " " + crossCompileOption + " -emit-llvm -c " + inFile + " -o " + outFile);
     }
 
-    void LLVM::link(const string& inFiles, const string& outfile) const {
+    void LLVM::createElf(const string& inFile, const string& outFile, const string& options) const {
+        string cmd = this->cmdClang + " " + crossCompileOption + " " + inFile + " -o " + outFile
+                + " " + options;
+        doCmd(cmd);
+    }
+
+    void LLVM::llvmLink(const string& inFiles, const string& outfile) const {
         doCmd(this->cmdLLVMLink + " " + inFiles + " -o " + outfile);
     }
 
-    void LLVM::optPass(const string& integrityConfigJson, 
+    void LLVM::llvmOpt(const string& integrityConfigJson, 
                        const string& inIr, 
                        const string& outIr) const {
         string cmd = this->cmdOpt + " -load-pass-plugin=" + this->llvmPass + " -passes=\"civ:integrity_config="
@@ -71,12 +77,6 @@ namespace coontec {
 
     void LLVM::llvmDis(const string& inFile, const string& outfile) const {
         doCmd(this->cmdLLVMDis + " " + inFile + " -o " + outfile);
-    }
-
-    void LLVM::createElf(const string& inFile, const string& outFile, const string& options) const {
-        string cmd = this->cmdClang + " " + crossCompileOption + " " + inFile + " -o " + outFile
-                + " " + options;
-        doCmd(cmd);
     }
 
     map<string, string> LLVM::getObjDump(const vector<string>& targets, const string& outFile) const {

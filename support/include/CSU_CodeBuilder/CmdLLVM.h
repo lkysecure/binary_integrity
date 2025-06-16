@@ -31,12 +31,12 @@ namespace coontec {
         void createObj(const string& inFile) const;
         void createIR(const string& inFile, const string& outFile) const;
         void createBC(const string& inFile, const string& outFile) const;
-        void link(const string& inFiles, const string& outFile) const;
-        void optPass(const string& integrityConfigJson, 
+        void createElf(const string& inFile, const string& outFile, const string& options) const;
+        void llvmLink(const string& inFiles, const string& outFile) const;
+        void llvmOpt(const string& integrityConfigJson, 
                      const string& inIr, 
                      const string& outIr) const;
         void llvmDis(const string& inFile, const string& outfile) const;
-        void createElf(const string& inFile, const string& outFile, const string& options) const;
         [[nodiscard]] map<string, string> getObjDump(const vector<string>& targets, const string& outFile) const;
     };
 };

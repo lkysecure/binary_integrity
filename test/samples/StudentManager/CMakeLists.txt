@@ -56,4 +56,5 @@ target_link_libraries(${PROJECT_NAME}_exe
                         ${WBC_ENC_LIB}
                         ${WBC_DEC_LIB}
                         ${CONFIG_LIB}
+target_link_options(${PROJECT_NAME} PRIVATE -no-pie)
 )
