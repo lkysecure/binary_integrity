@@ -222,7 +222,7 @@ namespace coontec {
                              string dummyPath, 
                              string securityJson,
                              string option) {
-        this->target = buildDirPath + "/llvm-ir/" + projectName + "_opt/" + projectName + ".bc";
+        this->target = buildDirPath + "/llvm-ir/" + projectName + "_opt/" + projectName + "_link.bc";
         this->output = buildDirPath + "/llvm-ir/" + projectName + "_exe/" + projectName + "_exe";
         this->workspacePath = buildDirPath + "/llvm-ir/" + projectName + "_opt";
         this->compilerDirPath = "/usr/lib/llvm-13/bin";
@@ -291,7 +291,7 @@ namespace coontec {
             throw invalid_argument("invalid Select Mode");
         }
 
-        spdlog::debug("\ttarget functions: [{}]", fmt::join(functions, ", "));
+        spdlog::info("---- target functions: [{}]", fmt::join(functions, ", "));
 
         return functions;
     }
@@ -326,45 +326,100 @@ namespace coontec {
         return functions;
     }
 
-    unordered_map<string, string> CodeBuilder::createIntegrityVerificationMap(vector<string> targets, 
-                                                                              vector<string> allFunctions) {
+    unordered_map<string, string> CodeBuilder::createIntegrityVerificationMap(
+        vector<string> targets, 
+        vector<string> allFunctions) {
+
         random_device rd;
         mt19937 rng(rd());
 
-        // 보호 대상 함수 리스트 무작위 섞기
-        vector<string> shuffledTargets = targets;
-        std::shuffle(shuffledTargets.begin(), shuffledTargets.end(), rng);
-
-        // 전체 함수 중 보호 대상 개수만큼 호출자 선택
-        vector<string> selectedCallers;
-        std::sample(allFunctions.begin(), allFunctions.end(),
-                    back_inserter(selectedCallers), targets.size(), rng);
-
         unordered_map<string, string> verificationMap;
-        set<string> usedTargets;
 
-        for(const auto& caller : selectedCallers) {
-            bool assigned = false;
-            for(const auto& target : shuffledTargets) {
-                if(caller != target && usedTargets.count(target) == 0) {
-                    verificationMap[caller] = target;
-                    usedTargets.insert(target);
-                    assigned = true;
+        // Caller로 사용할 함수 리스트 확보
+        vector<string> callers;
+
+        // allFunctions와 targets가 같거나 크기 차이가 나지 않으면 targets 자체를 caller로 사용
+        if (allFunctions.size() <= targets.size()) {
+            spdlog::warn("All functions size is less than or equal to targets. Using targets as callers.");
+            callers = targets;
+        } else {
+            // 그렇지 않으면 allFunctions 중 무작위로 targets.size() 개 샘플링
+            std::sample(allFunctions.begin(), allFunctions.end(),
+                        back_inserter(callers), targets.size(), rng);
+        }
+
+        // Derangement 기반 매핑 생성
+        // 시도 횟수를 제한하여 무한 루프 방지
+        const int maxAttempts = 100;
+        for (int attempt = 0; attempt < maxAttempts; ++attempt) {
+            vector<string> shuffledTargets = targets;
+            std::shuffle(shuffledTargets.begin(), shuffledTargets.end(), rng);
+
+            bool valid = true;
+            for (size_t i = 0; i < callers.size(); ++i) {
+                if (callers[i] == shuffledTargets[i]) {
+                    valid = false;
                     break;
                 }
             }
 
-            if(!assigned) {
-                spdlog::warn("---- Could not assign target for caller {}", caller);
+            if (valid) {
+                for (size_t i = 0; i < callers.size(); ++i) {
+                    verificationMap[callers[i]] = shuffledTargets[i];
+                }
+
+                for (const auto& [caller, target] : verificationMap) {
+                    spdlog::debug("Verification Map: {} → {}", caller, target);
+                }
+
+                return verificationMap;
             }
         }
 
-        for(const auto& [caller, target] : verificationMap) {
-            spdlog::debug("Verification Map: {}: {}", caller, target);
-        }
-
+        // 실패 시 경고 로그
+        spdlog::error("Failed to generate valid caller → target mapping after {} attempts", maxAttempts);
         return verificationMap;
     }
+
+    // unordered_map<string, string> CodeBuilder::createIntegrityVerificationMap(vector<string> targets, 
+    //                                                                           vector<string> allFunctions) {
+    //     random_device rd;
+    //     mt19937 rng(rd());
+
+    //     // 보호 대상 함수 리스트 무작위 섞기
+    //     vector<string> shuffledTargets = targets;
+    //     std::shuffle(shuffledTargets.begin(), shuffledTargets.end(), rng);
+
+    //     // 전체 함수 중 보호 대상 개수만큼 호출자 선택
+    //     vector<string> selectedCallers;
+    //     std::sample(allFunctions.begin(), allFunctions.end(),
+    //                 back_inserter(selectedCallers), targets.size(), rng);
+
+    //     unordered_map<string, string> verificationMap;
+    //     set<string> usedTargets;
+
+    //     for(const auto& caller : selectedCallers) {
+    //         bool assigned = false;
+    //         for(const auto& target : shuffledTargets) {
+    //             if(caller != target && usedTargets.count(target) == 0) {
+    //                 verificationMap[caller] = target;
+    //                 usedTargets.insert(target);
+    //                 assigned = true;
+    //                 break;
+    //             }
+    //         }
+
+    //         if(!assigned) {
+    //             spdlog::warn("---- Could not assign target for caller {}", caller);
+    //         }
+    //     }
+
+    //     for(const auto& [caller, target] : verificationMap) {
+    //         spdlog::debug("Verification Map: {}: {}", caller, target);
+    //     }
+
+    //     return verificationMap;
+    // }
 
 #ifdef ARCH_X86
     bool CodeBuilder::doCodeIntegrity()

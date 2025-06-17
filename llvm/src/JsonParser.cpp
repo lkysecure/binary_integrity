@@ -1,6 +1,7 @@
 #include "include/JsonParser.h"
 
 #include <boost/json.hpp>
+#include <spdlog/spdlog.h>
 
 #include <fstream>
 #include <map>
@@ -25,14 +26,14 @@ namespace coontec {
 
         for(auto &target : rootArray) {
             boost::json::object targetObj = target.as_object();
-            string function = targetObj.at("caller").as_string().c_str();
-            string integrity = targetObj.at("function").as_string().c_str();
-            this->mapToIntegrityConfigs[function] = integrity;
+            string caller = targetObj.at("caller").as_string().c_str();
+            string function = targetObj.at("function").as_string().c_str();
+            this->mapToIntegrityConfigs[caller] = function;
         }
 
 // #ifdef ALPS_DEBUG
-        for(const auto& [function, integrity] : this->mapToIntegrityConfigs) {
-            cout << "Function: " << function << ", Integrity: " << integrity << endl;
+        for(const auto& [caller, function] : this->mapToIntegrityConfigs) {
+            spdlog::info("---- Caller: {}, Function: {}", caller, function);
         }
 // #endif
     }

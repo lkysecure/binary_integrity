@@ -1,0 +1,314 @@
+{
+  "obfuscation" : {
+    "activation" : true,
+    "select_mode" : {
+      "mode" : "user",
+      "probability" : {
+        "value" : 50,
+        "targets" : [
+          {
+            "dir_path" : "/home/jhyun/cat-proto/Tiny-AES-C",
+          "files" : [
+              {
+                "file_name" : "test.c",
+                "functions" : [
+                    "phex",
+                    "test_encrypt_cbc",
+                    "test_decrypt_cbc",
+                    "test_encrypt_ctr",
+                    "test_decrypt_ctr",
+                    "test_encrypt_ecb",
+                    "test_decrypt_ecb",
+                    "test_encrypt_ecb_verbose",
+                    "main",
+                    "test_xcrypt_ctr"
+                ]
+              },
+              {
+                "file_name" : "aes.c",
+                "functions" : [
+                    "KeyExpansion",
+                    "AES_init_ctx",
+                    "AES_init_ctx_iv",
+                    "AES_ctx_set_iv",
+                    "AddRoundKey",
+                    "SubBytes",
+                    "ShiftRows",
+                    "xtime",
+                    "MixColumns",
+                    "Cipher",
+                    "InvCipher",
+                    "getSBoxValue",
+                    "Multiply",
+                    "getSBoxInvert",
+                    "InvMixColumns",
+                    "InvSubBytes",
+                    "InvShiftRows",
+                    "AES_ECB_encrypt",
+                    "AES_ECB_decrypt",
+                    "XorWithIv",
+                    "AES_CBC_encrypt_buffer",
+                    "AES_CBC_decrypt_buffer",
+                    "AES_CTR_xcrypt_buffer"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "user_defines" : [
+        {
+          "dir_path" : "/home/jhyun/cat-proto/Tiny-AES-C",
+          "files" : [
+              {
+                "file_name" : "test.c",
+                "functions" : [
+                    "phex",
+                    "test_encrypt_cbc",
+                    "test_decrypt_cbc",
+                    "test_encrypt_ctr",
+                    "test_decrypt_ctr",
+                    "test_encrypt_ecb",
+                    "test_decrypt_ecb",
+                    "test_encrypt_ecb_verbose",
+                    "main",
+                    "test_xcrypt_ctr"
+                ]
+              },
+              {
+                "file_name" : "aes.c",
+                "functions" : [
+                    "KeyExpansion",
+                    "AES_init_ctx",
+                    "AES_init_ctx_iv",
+                    "AES_ctx_set_iv",
+                    "AddRoundKey",
+                    "SubBytes",
+                    "ShiftRows",
+                    "xtime",
+                    "MixColumns",
+                    "Cipher",
+                    "InvCipher",
+                    "getSBoxValue",
+                    "Multiply",
+                    "getSBoxInvert",
+                    "InvMixColumns",
+                    "InvSubBytes",
+                    "InvShiftRows",
+                    "AES_ECB_encrypt",
+                    "AES_ECB_decrypt",
+                    "XorWithIv",
+                    "AES_CBC_encrypt_buffer",
+                    "AES_CBC_decrypt_buffer",
+                    "AES_CTR_xcrypt_buffer"
+                ]
+              }
+            ]
+        }
+      ]
+    },
+    "apply_mode" : {
+      "mode" : "user",
+      "probability_value" : 1,
+      "sub_function_defined" : {
+        "flattening": 0,
+        "substitution" : 0,
+        "bogus" : 0,
+        "stringobf" : -1
+      }
+    }
+  },
+  "resource_encryption" : {
+    "activation" : false,
+    "resources" : [
+      "/home/pi/proto/red/res/student_data.txt"
+    ],
+    "algorithm" : "WBC-AES128",
+    "mode" : "cbc",
+    "key_path" : "/home/pi/proto/red/table"
+  },
+  "anti_debugging" : {
+    "activation" : true,
+    "select_mode" : {
+      "mode" : "user",
+      "probability": {
+        "value" : 50,
+        "targets" : [
+          {
+            "dir_path" : "/home/jhyun/cat-proto/Tiny-AES-C/src",
+            "files" : [
+              {
+                "file_name" : "test.c",
+                "functions" : [
+                    "phex",
+                    "test_encrypt_cbc",
+                    "test_decrypt_cbc",
+                    "test_encrypt_ctr",
+                    "test_decrypt_ctr",
+                    "test_encrypt_ecb",
+                    "test_decrypt_ecb",
+                    "test_encrypt_ecb_verbose",
+                    "main",
+                    "test_xcrypt_ctr"
+                ]
+              },
+              {
+                "file_name" : "aes.c",
+                "functions" : [
+                    "KeyExpansion",
+                    "AES_init_ctx",
+                    "AES_init_ctx_iv",
+                    "AES_ctx_set_iv",
+                    "AddRoundKey",
+                    "SubBytes",
+                    "ShiftRows",
+                    "xtime",
+                    "MixColumns",
+                    "Cipher",
+                    "InvCipher",
+                    "getSBoxValue",
+                    "Multiply",
+                    "getSBoxInvert",
+                    "InvMixColumns",
+                    "InvSubBytes",
+                    "InvShiftRows",
+                    "AES_ECB_encrypt",
+                    "AES_ECB_decrypt",
+                    "XorWithIv",
+                    "AES_CBC_encrypt_buffer",
+                    "AES_CBC_decrypt_buffer",
+                    "AES_CTR_xcrypt_buffer"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "user_defines" : [
+        {
+          "dir_path" : "/home/jhyun/cat-proto/Tiny-AES-C/src",
+          "files" : [
+              {
+                "file_name" : "test.c",
+                "functions" : [
+                    "phex",
+                    "test_encrypt_cbc",
+                    "test_decrypt_cbc",
+                    "test_encrypt_ctr",
+                    "test_decrypt_ctr",
+                    "test_encrypt_ecb",
+                    "test_decrypt_ecb",
+                    "test_encrypt_ecb_verbose",
+                    "main",
+                    "test_xcrypt_ctr"
+                ]
+              },
+              {
+                "file_name" : "aes.c",
+                "functions" : [
+                    "KeyExpansion",
+                    "AES_init_ctx",
+                    "AES_init_ctx_iv",
+                    "AES_ctx_set_iv",
+                    "AddRoundKey",
+                    "SubBytes",
+                    "ShiftRows",
+                    "xtime",
+                    "MixColumns",
+                    "Cipher",
+                    "InvCipher",
+                    "getSBoxValue",
+                    "Multiply",
+                    "getSBoxInvert",
+                    "InvMixColumns",
+                    "InvSubBytes",
+                    "InvShiftRows",
+                    "AES_ECB_encrypt",
+                    "AES_ECB_decrypt",
+                    "XorWithIv",
+                    "AES_CBC_encrypt_buffer",
+                    "AES_CBC_decrypt_buffer",
+                    "AES_CTR_xcrypt_buffer"
+                ]
+              }
+            ]
+        }
+      ]
+    }
+  },
+  "device_binding" : {
+    "activation" : false,
+    "algorithm" : "secp192k1",
+    "method" : "MAC address",
+    "input" : "e0:73:e7:10:3c:88",
+    "folder_path" : "/home/sunw/deviceData/"
+  },
+  "binary_encryption" : {
+    "activation" : false,
+    "files" : [
+      {
+        "file_name" : "/home/sunw/alps-shield_llvm_pass/build/res/libstudentManager.so",
+        "functions" : [
+          "AddStudent",
+          "RemoveStudent",
+          "FindStudent",
+          "ListStudent"
+        ]
+      }
+    ],
+    "algorithm" : "WBC-AES128",
+    "mode" : "cbc",
+    "file_path" : "/home/sunw/alps-shield_llvm_pass/build/res/",
+    "key_path" : "/home/sunw/alps-shield_llvm_pass/build/res"
+  },
+  "binary_hardening" : {
+    "activation" : false
+  },
+  "binary_integrity" : {
+    "activation" : false,
+    "select_mode" : {
+      "mode" : "user",
+      "probability" : {
+        "value" : 10,
+        "targets" : [
+          {
+            "dir_path" : "dir_path_data1",
+            "files" : [
+              {
+                "file_name" : "file_name_data1",
+                "functions" : [
+                  "function_data1",
+                  "function_data2"
+                ]
+              },
+              {
+                "file_name" : "file_name_data2",
+                "functions" : [
+                  "function_data3",
+                  "function_data4"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "user_defines" : [
+        {
+          "dir_path" : "/home/coontec/bitbucket/alps-shield_app_security/sample/studentManager/src",
+          "files" : [
+            {
+              "file_name" : "main.c",
+              "functions" : [
+                "Run",
+                "LoadStudentData"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "apply_mode1" : {
+      "probability_value" : 50
+    }
+  }
+}

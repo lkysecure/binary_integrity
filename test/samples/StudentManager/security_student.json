@@ -116,7 +116,9 @@
               "functions" : [
                 "load_from_file",
                 "menu",
-                "add_student"
+                "add_student",
+                "showline",
+                "print_students"
               ]
             }
           ]

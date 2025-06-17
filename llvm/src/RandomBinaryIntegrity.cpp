@@ -16,6 +16,8 @@
 
 #include "include/RandomBinaryIntegrity.h"
 
+#include <spdlog/spdlog.h>
+
 #define DEBUG_TYPE "BinaryIntegrity"
 
 namespace coontec {
@@ -75,7 +77,7 @@ namespace coontec {
                     continue;
                 else {
                     for(auto *CB : callsToInline) {
-                        errs() << "Found inlining target function from " << F.getName() << "\n";
+                        spdlog::info("---- Found inlining target function from {}", F.getName().str());
                     }
                 }
 
@@ -86,10 +88,10 @@ namespace coontec {
                     auto result = InlineFunction(*CI, IFI);
 
                     if(result.isSuccess()) {
-                        errs() << "inlining success\n";
+                        spdlog::info("------ inlining success");
                         changed = true;
                     } else {
-                        errs() << "inlining failed\n";
+                        spdlog::info("------ inlining failed");
                     }
                 }
 
@@ -132,7 +134,7 @@ namespace coontec {
                     Function *func = M.getFunction(integrity);
 
                     if(!func || func->isDeclaration()) {
-                        errs() << "binary_integrity function is not found\n";
+                        spdlog::error("binary_integrity function is not found");
                         return false;
                     }
 
@@ -140,7 +142,7 @@ namespace coontec {
                     auto callInst = IRB.CreateCall(func);
 
                     if(!callInst) {
-                        errs() << "call instruction creation failed\n";
+                        spdlog::error("call instruction create failed");
                         return false;
                     }
                 }

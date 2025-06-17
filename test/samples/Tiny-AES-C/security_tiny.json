@@ -1,0 +1,247 @@
+{
+  "obfuscation" : {
+    "activation" : false,
+    "select_mode" : {
+      "mode" : "user",
+      "probability" : {
+        "value" : 50,
+        "targets" : [
+          {
+            "dir_path" : "/home/kiyoung/cat-proto/Dhrystone",
+            "files" : [
+              {
+                "file_name" : "dhry_1.c",
+                "functions" : [
+                  "main",
+                  "Proc_1",
+                  "Proc_2",
+                  "Proc_3",
+                  "Proc_4",
+                  "Proc_5"
+                ]
+              },
+              {
+                "file_name" : "dhry_2.c",
+                "functions" : [
+                  "Proc_6",
+                  "Proc_7",
+                  "Proc_8",
+                  "Func_1",
+                  "Func_2",
+                  "Func_3"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "user_defines" : [
+        {
+          "dir_path" : "/home/jhyun/cat-proto/Dhrystone",
+          "files" : [
+              {
+                "file_name" : "dhry_1.c",
+                "functions" : [
+                  "main",
+                  "Proc_1",
+                  "Proc_2",
+                  "Proc_3",
+                  "Proc_4",
+                  "Proc_5"
+                ]
+              },
+              {
+                "file_name" : "dhry_2.c",
+                "functions" : [
+                  "Proc_6",
+                  "Proc_7",
+                  "Proc_8",
+                  "Func_1",
+                  "Func_2",
+                  "Func_3"
+                ]
+              }
+            ]
+
+        }
+      ]
+    },
+    "apply_mode" : {
+      "mode" : "user",
+      "probability_value" : 1,
+      "sub_function_defined" : {
+        "flattening": 1,
+        "substitution" : 1,
+        "bogus" : 1,
+        "stringobf" : -1
+      }
+    }
+  },
+  "resource_encryption" : {
+    "activation" : false,
+    "resources" : [
+      "/home/pi/proto/red/res/student_data.txt"
+    ],
+    "algorithm" : "WBC-AES128",
+    "mode" : "cbc",
+    "key_path" : "/home/pi/proto/red/table"
+  },
+  "anti_debugging" : {
+    "activation" : false,
+    "select_mode" : {
+      "mode" : "user",
+      "probability": {
+        "value" : 50,
+        "targets" : [
+          {
+            "dir_path" : "/home/jhyun/cat-proto/Dhrystone",
+            "files" : [
+              {
+                "file_name" : "dhry_1.c",
+                "functions" : [
+                  "main",
+                  "Proc_1",
+                  "Proc_2",
+                  "Proc_3",
+                  "Proc_4",
+                  "Proc_5"
+                ]
+              },
+              {
+                "file_name" : "dhry_2.c",
+                "functions" : [
+                  "Proc_6",
+                  "Proc_7",
+                  "Proc_8",
+                  "Func_1",
+                  "Func_2",
+                  "Func_3"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "user_defines" : [
+        {
+          "dir_path" : "/home/jhyun/cat-proto/Dhrystone",
+            "files" : [
+              {
+                "file_name" : "dhry_1.c",
+                "functions" : [
+                  "main",
+                  "Proc_1",
+                  "Proc_2",
+                  "Proc_3",
+                  "Proc_4",
+                  "Proc_5"
+                ]
+              },
+              {
+                "file_name" : "dhry_2.c",
+                "functions" : [
+                  "Proc_6",
+                  "Proc_7",
+                  "Proc_8",
+                  "Func_1",
+                  "Func_2",
+                  "Func_3"
+                ]
+              }
+            ]
+        }
+      ]
+    }
+  },
+  "device_binding" : {
+    "activation" : false,
+    "algorithm" : "secp192k1",
+    "method" : "MAC address",
+    "input" : "e0:73:e7:10:3c:88",
+    "folder_path" : "/home/sunw/deviceData/"
+  },
+  "binary_encryption" : {
+    "activation" : false,
+    "files" : [
+      {
+        "file_name" : "/home/sunw/alps-shield_llvm_pass/build/res/libstudentManager.so",
+        "functions" : [
+          "AddStudent",
+          "RemoveStudent",
+          "FindStudent",
+          "ListStudent"
+        ]
+      }
+    ],
+    "algorithm" : "WBC-AES128",
+    "mode" : "cbc",
+    "file_path" : "/home/sunw/alps-shield_llvm_pass/build/res/",
+    "key_path" : "/home/sunw/alps-shield_llvm_pass/build/res"
+  },
+  "binary_hardening" : {
+    "activation" : false
+  },
+  "binary_integrity" : {
+    "activation" : true,
+    "select_mode" : {
+      "mode" : "user",
+      "probability" : {
+        "value" : 10,
+        "targets" : [
+          {
+            "dir_path" : "dir_path_data1",
+            "files" : [
+              {
+                "file_name" : "file_name_data1",
+                "functions" : [
+                  "function_data1",
+                  "function_data2"
+                ]
+              },
+              {
+                "file_name" : "file_name_data2",
+                "functions" : [
+                  "function_data3",
+                  "function_data4"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "user_defines" : [
+        {
+          "dir_path" : "/home/kiyoung/bitbucket/anti-tampering-poc/targets/Tiny-AES-C",
+          "files" : [
+            {
+              "file_name" : "test.c",
+              "functions" : [
+                "phex",
+                "test_encrypt_cbc",
+                "test_decrypt_cbc",
+                "test_encrypt_ctr",
+                "test_decrypt_ctr",
+                "test_encrypt_ecb",
+                "test_decrypt_ecb",
+                "test_xcrypt_ctr"
+              ]
+            },
+            {
+              "file_name" : "aes.c",
+              "functions" : [
+                "KeyExpansion",
+                "AES_init_ctx",
+                "AES_init_ctx_iv",
+                "AES_ctx_set_iv",
+                "ShiftRows"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "apply_mode1" : {
+      "probability_value" : 50
+    }
+  }
+}
