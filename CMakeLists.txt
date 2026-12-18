@@ -122,3 +122,16 @@ add_executable(CodeBuilder
 target_link_libraries(CodeBuilder ${LIB_BOOST} ${LLVM_LIBS} ZLIB::ZLIB ${LIB_BFD} ${LIB_DL} CAT-AR_Configuration)
 target_include_directories(CodeBuilder PRIVATE .)
 target_compile_definitions(CodeBuilder PRIVATE ARCH_X86)
+# AArch64 (예: Raspberry Pi 4) 크로스 빌드용 CodeBuilder
+# 최종 링크 옵션(--sysroot, -fuse-ld=lld, -no-pie)은 -n 으로 전달한다.
+add_executable(CodeBuilder_aarch64
+               support/src/CSU_CodeBuilder/CmdLLVM.cpp
+               support/src/CSU_CodeBuilder/CodeBuilder.cpp
+               support/src/CSU_CodeBuilder/Controller.cpp
+               support/src/CSU_CodeBuilder/FunctionExtractor.cpp
+               support/src/CSU_HashGenerator/HashGenerator.cpp
+               support/src/CSU_IntegrityCodeGenerator/IntegrityCodeGenerator.cpp
+)
+target_link_libraries(CodeBuilder_aarch64 ${LIB_BOOST} ${LLVM_LIBS} ZLIB::ZLIB ${LIB_BFD} ${LIB_DL} CAT-AR_Configuration)
+target_include_directories(CodeBuilder_aarch64 PRIVATE .)
+target_compile_definitions(CodeBuilder_aarch64 PRIVATE ARCH_AARCH64)

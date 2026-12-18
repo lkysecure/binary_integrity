@@ -421,7 +421,7 @@ namespace coontec {
     //     return verificationMap;
     // }
 
-#ifdef ARCH_X86
+#if defined(ARCH_X86) || defined(ARCH_AARCH64)
     bool CodeBuilder::doCodeIntegrity()
     {
         // 1. security json 파일로부터 보호 대상 함수 정보 추출

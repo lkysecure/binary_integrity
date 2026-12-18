@@ -20,6 +20,11 @@ namespace coontec {
           cmdLLVMObjdump(compilerPath + "/llvm-objdump"),
           crossCompileOption("")
 #endif
+#ifdef ARCH_AARCH64
+          // sysroot / 링커 / -no-pie 등 링크 옵션은 CodeBuilder -n 으로 전달한다.
+          cmdLLVMObjdump(compilerPath + "/llvm-objdump"),
+          crossCompileOption("--target=aarch64-linux-gnu")
+#endif
 #ifdef ARCH_ARM32
           cmdLLVMObjdump("arm-linux-gnueabihf-objdump"),
           crossCompileOption("--target=arm-linux-gnueabihf")
@@ -85,7 +90,7 @@ namespace coontec {
         spdlog::debug("Perform objdump command..");
         for(const auto& target : targets){
 
-#ifdef ARCH_X86
+#if defined(ARCH_X86) || defined(ARCH_AARCH64)
             string cmd = this->cmdLLVMObjdump + " --disassemble-symbols=";
 #else
             string cmd = this->cmdLLVMObjdump + " --disassemble=";

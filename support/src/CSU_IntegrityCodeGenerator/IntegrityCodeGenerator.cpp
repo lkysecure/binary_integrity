@@ -8,14 +8,14 @@
 namespace coontec{
 
 string hash_table_template = \
-"const unsigned int hash_table_{}[] __attribute__((section(\".rodata\"))) = {{{},{},{}}};\n";
+"const volatile unsigned int hash_table_{}[] __attribute__((section(\".rodata\"))) = {{{},{},{}}};\n";
 
 string integrity_function_template = \
 "void binary_integrity_{}() {{\n\
-    const unsigned int* s   = &hash_table_{}[0];\n\
+    const volatile unsigned int* s   = &hash_table_{}[0];\n\
     unsigned long start     = *s;\n\
-    const unsigned int* end = &hash_table_{}[1];\n\
-    const unsigned int* hash= &hash_table_{}[2];\n\
+    const volatile unsigned int* end = &hash_table_{}[1];\n\
+    const volatile unsigned int* hash= &hash_table_{}[2];\n\
     \n\
     unsigned int h = 5381;\n\
     while (start < *end) {{\n\

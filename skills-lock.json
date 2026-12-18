@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "pptx-visual-assets": {
+      "commit": "ec7a90c03fcb6a453bf79e14de611b23d04c1c53",
+      "computedHash": "b8e508ab267e9f8298c6d34775a9d896ced5b91eef9d0eeeb46281b7b55948f4",
+      "skillPath": "plugins/pptx-deck-creation/skills/pptx-visual-assets/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
