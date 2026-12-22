@@ -212,6 +212,39 @@ namespace coontec {
         return true;
     }
 
+    // 2차 빌드는 1차와 같은 경로에 산출물을 덮어쓰므로, 1차 산출물을 1st_build/ 에 복사해 둔다.
+    // 확인용 사본이므로 복사에 실패해도 경고만 남기고 빌드는 계속한다.
+    void CodeBuilder::preserveFirstBuild() {
+        const filesystem::path destDir = workspace.getCurrentWorkingDirectory() / FIRST_BUILD_DIR;
+        const vector<filesystem::path> artifacts = {
+            this->dummyPath,
+            filesystem::path(this->dummyPath).replace_extension(BC_EXTENSION),
+            workspace.getCurrentWorkingDirectory() / "config.json",
+            workspace.getMergeBC(),
+            workspace.getMergeIR(),
+            workspace.getInsertIR(),
+            workspace.getOutput()
+        };
+
+        // 이전 실행의 산출물이 섞이지 않도록 비우고 시작
+        error_code ec;
+        filesystem::remove_all(destDir, ec);
+        filesystem::create_directories(destDir, ec);
+        if(ec) {
+            spdlog::warn("---- Failed to create {} ({})", destDir.string(), ec.message());
+            return;
+        }
+
+        for(const auto& artifact : artifacts) {
+            filesystem::copy_file(artifact, destDir / artifact.filename(), ec);
+            if(ec) {
+                spdlog::warn("---- Failed to preserve {} ({})", artifact.string(), ec.message());
+            }
+        }
+
+        spdlog::info("---- First build artifacts: {}", destDir.string());
+    }
+
     WorkSpaceConfig& CodeBuilder::getWorkspaceConfig(){
         return workspace;
     }
@@ -470,6 +503,9 @@ namespace coontec {
 
         // 4.3. 1차 무결성 검증 코드 삽입으로 생성된 IR 파일을 기반으로 실행 파일 생성
         llvm.createElf(workspace.getInsertIR(), workspace.getOutput(), this->option);
+
+        // 4.4. 2차 빌드에서 덮어써지기 전에 1차 산출물 보존
+        preserveFirstBuild();
 
         // 5. Dummy 버전 실행 파일을 대상으로 보호 대상별 Hash 값 산출
         spdlog::info("-- 5. Calculate Hash from dummy executable file");

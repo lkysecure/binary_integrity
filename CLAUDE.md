@@ -23,7 +23,7 @@ There is no unit-test suite for this repo; `CAT_AR_Configuration/unittest` belon
 
 ## Running
 
-Scripted: `scripts/build_and_run.sh [-n "-O2"]` does a clean rebuild of the tool and the Dhrystone sample, runs CodeBuilder, and exits non-zero if the log lacks `Code Integrity Success`. Run `scripts/tamper_test.sh [-m pad|mid]` afterwards. It patches one byte per protected function and expects exit 132. `pad` touches only end-of-function alignment padding, so it isolates detection. `mid` flips a mid-function byte, which can crash (139) before the check runs. It exits non-zero only if a tamper went undetected.
+Scripted: `scripts/build.sh` does a clean rebuild of the tool. `scripts/apply_integrity.sh [-n "-O2"]` then does a clean rebuild of the Dhrystone sample, runs CodeBuilder, and exits non-zero if the log lacks `Code Integrity Success`. Run `scripts/tamper_test.sh [-m pad|mid]` afterwards. It patches one byte per protected function and expects exit 132. `pad` touches only end-of-function alignment padding, so it isolates detection. `mid` flips a mid-function byte, which can crash (139) before the check runs. It exits non-zero only if a tamper went undetected.
 
 End-to-end on the Dhrystone sample manually, which is verified to work:
 

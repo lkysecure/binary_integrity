@@ -26,6 +26,8 @@ namespace coontec {
     #define INSERT_IR_EXTENSION "_insert.ll"
     #define OBJECT_EXTENSION ".o"
 
+    #define FIRST_BUILD_DIR "1st_build"
+
     class TargetConfig {
     private:
         string baseName;
@@ -94,6 +96,9 @@ namespace coontec {
 
         // 코드 최적화 수행
         bool doInstrumentation(boost::json::array configJson, string filePath);
+
+        // 1차(Dummy) 빌드 산출물을 별도 디렉토리에 보존
+        void preserveFirstBuild();
 
         // 작업 디렉토리 설정
         WorkSpaceConfig& getWorkspaceConfig();

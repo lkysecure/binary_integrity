@@ -1,6 +1,6 @@
 #!/bin/bash
 # 무결성 검증이 적용된 실행 파일을 대상으로 변조 탐지 테스트를 자동 수행한다.
-# build_and_run.sh 실행 직후(dummy.c에 실제 해시 테이블이 들어있는 상태)에 실행해야 한다.
+# apply_integrity.sh 실행 직후(dummy.c에 실제 해시 테이블이 들어있는 상태)에 실행해야 한다.
 #
 # 보호 대상 함수마다 1바이트를 변조한 복사본을 만들어 실행하고, 종료 코드로 판정한다.
 #   132 (SIGILL, __builtin_trap) → 탐지
@@ -31,8 +31,8 @@ while getopts "m:h" opt; do
 done
 [[ "$MODE" == pad || "$MODE" == mid ]] || { echo "알 수 없는 모드: $MODE" >&2; exit 1; }
 
-[ -x "$EXE" ] || { echo "실행 파일이 없습니다: $EXE (build_and_run.sh 먼저 실행)" >&2; exit 1; }
-grep -q "hash_table_0" "$DUMMY" || { echo "$DUMMY 에 해시 테이블이 없습니다 (build_and_run.sh 먼저 실행)" >&2; exit 1; }
+[ -x "$EXE" ] || { echo "실행 파일이 없습니다: $EXE (apply_integrity.sh 먼저 실행)" >&2; exit 1; }
+grep -q "hash_table_0" "$DUMMY" || { echo "$DUMMY 에 해시 테이블이 없습니다 (apply_integrity.sh 먼저 실행)" >&2; exit 1; }
 
 run() { echo "$INPUT" | timeout "$TIMEOUT" "$1" >/dev/null 2>&1; echo $?; }
 
